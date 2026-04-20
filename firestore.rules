@@ -1,0 +1,61 @@
+rules_version = '2';
+
+// Firestore security rules.
+//
+// Architecture: the Express API owns all writes via Firebase Admin SDK. The
+// client reads public data via the API (which returns JSON), not directly
+// from Firestore. So these rules are a belt-and-suspenders safety net — they
+// allow read on public content collections but block any direct client write.
+//
+// If you later want the client to read Firestore directly, these rules already
+// permit it for the listed collections.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null && request.auth.token.admin == true;
+    }
+
+    // Public, read-only (via client) / write via Admin SDK only (server).
+    match /profile/{doc} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /projects/{doc} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /experience/{doc} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /stack/{doc} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /testimonials/{doc} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /metrics/{doc} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /now/{doc} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Messages: only admin reads; writes only via Admin SDK (server).
+    match /messages/{doc} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // Deny everything else by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
